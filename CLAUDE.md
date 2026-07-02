@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Rwanda Digital Twin** — an AI-powered simulation platform for the Rwandan government to test policy decisions (road closures, construction, infrastructure changes) in a living simulation before implementing them in reality. Read `DESIGN.md` for the full V1 design document; it is the source of truth for scope and features.
 
-This is greenfield: no code exists yet. The V1 goal is deliberately narrow — **a realistic, agent-based traffic simulation of Kigali** — but the architecture must be built as the permanent foundation that every future module (economy, healthcare, energy, etc.) plugs into. Do not take shortcuts that only work for traffic.
+V1 (agent-based Kigali traffic on real OSM data) is built and shipped. V2 ("Living City", see `version2.md`) is underway: a synthetic population of citizens with homes, jobs, and daily schedules now generates the traffic demand — rush hour emerges from departure times, not from a spawn-rate parameter. The architecture must remain the permanent foundation that every future module (transit, services, construction, economy...) plugs into. Do not take shortcuts that only work for the current module.
 
 ## Key Directives (override anything that conflicts in DESIGN.md)
 
@@ -25,6 +25,10 @@ Three-layer separation:
 3. **Backend / Data** — Node.js API layer + Python microservices (FastAPI), PostgreSQL + PostGIS for geospatial data, Redis. Road network and geography sourced from OpenStreetMap; synthetic population generation.
 
 Core V1 features (see DESIGN.md for detail): interactive 3D Kigali map, clickable districts with stats panels, road editing (close/lanes/speed/lights), configurable traffic lights, live vehicle simulation with automatic rerouting, analytics dashboard, heatmaps, saved scenarios (rush hour, rain, road construction, etc.).
+
+V2 additions so far: `engine/rwasim_engine/population.py` — synthetic citizens (census-weighted homes on minor roads, real OSM places as workplaces, event-heap schedule engine, car/moto rendered as vehicles, bus/walk as simulation-derived time estimates until real transit routes land). `data/kigali_places.geojson` holds ~1,900 real POIs (fetch via `data/scripts/fetch_places.py`). Bus riders and walkers are counted in People metrics but not rendered — that is the V2 transit module's job.
+
+UI convention (important — the user's core requirement): the interface must never overwhelm. Map is the hero; one drawer open at a time from the left rail; upcoming modules appear in the rail dimmed with a "V2" chip until they ship. Time control lives only in the bottom dock. Cyan = interactive/data, amber = time/pace, red = closures/alerts.
 
 ## Conventions
 

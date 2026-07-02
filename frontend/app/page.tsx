@@ -6,6 +6,7 @@ import BottomDock from "@/components/BottomDock";
 import Hint from "@/components/Hint";
 import LayersDrawer from "@/components/LayersDrawer";
 import LeftRail, { type DrawerKind } from "@/components/LeftRail";
+import PeopleDrawer from "@/components/PeopleDrawer";
 import PulseDrawer from "@/components/PulseDrawer";
 import ScenariosDrawer from "@/components/ScenariosDrawer";
 import SelectionPanel from "@/components/SelectionPanel";
@@ -68,6 +69,7 @@ export default function Home() {
           </div>
 
           {drawer === "pulse" && <PulseDrawer sim={sim} onClose={() => setDrawer(null)} />}
+          {drawer === "people" && <PeopleDrawer sim={sim} onClose={() => setDrawer(null)} />}
           {drawer === "layers" && (
             <LayersDrawer
               layers={layers}

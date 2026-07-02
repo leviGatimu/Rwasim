@@ -35,6 +35,8 @@ class Vehicle:
     spawned_at: float = 0.0           # sim time
     free_flow_s: float = 0.0          # ideal trip time, for congestion metrics
     waiting: bool = False
+    citizen_id: int | None = None     # set when a synthetic citizen is aboard
+    purpose: str | None = None        # work | home | errand | None (background)
 
     @property
     def edge_id(self) -> int | None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,7 +15,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from rwasim_engine import SCENARIOS, DistrictIndex, RoadNetwork, Simulation
+from rwasim_engine import (
+    SCENARIOS, DistrictIndex, Population, RoadNetwork, Simulation,
+)
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 TICK_DT = 0.5          # simulation seconds per engine tick
@@ -32,10 +35,18 @@ class Hub:
         self.sim = Simulation(
             self.network,
             signals_path=DATA_DIR / "kigali_signals.geojson",
-            base_spawn_per_s=6.0,
-            max_vehicles=1500,
+            # citizens are the demand now; this is just background through-traffic
+            base_spawn_per_s=1.0,
+            max_vehicles=3000,
         )
         self.districts = DistrictIndex(DATA_DIR / "rwanda_districts.geojson", self.network)
+        self.population = Population(
+            self.network,
+            self.districts,
+            DATA_DIR / "kigali_places.geojson",
+            count=int(os.environ.get("RWASIM_CITIZENS", "20000")),
+        )
+        self.sim.attach_population(self.population)
         self.speed = 1
         self.clients: set[WebSocket] = set()
         self._accum = 0.0
@@ -211,6 +222,30 @@ def set_scenario(body: ScenarioBody) -> dict:
     except KeyError:
         raise HTTPException(404, f"unknown scenario: {body.key}") from None
     return {"scenario": s.key, "name": s.name}
+
+
+# ----------------------------------------------------------------- population
+@app.get("/api/population/summary")
+def population_summary() -> dict:
+    return get_hub().population.summary()
+
+
+@app.get("/api/population/sample")
+def population_sample() -> dict:
+    h = get_hub()
+    cid = h.population.sample_id(prefer_active=True)
+    profile = h.population.profile(cid) if cid is not None else None
+    if profile is None:
+        raise HTTPException(404, "no citizens generated")
+    return profile
+
+
+@app.get("/api/citizens/{citizen_id}")
+def citizen_profile(citizen_id: int) -> dict:
+    profile = get_hub().population.profile(citizen_id)
+    if profile is None:
+        raise HTTPException(404, f"unknown citizen: {citizen_id}")
+    return profile
 
 
 # ---------------------------------------------------------------- road editing

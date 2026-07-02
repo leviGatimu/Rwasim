@@ -3,9 +3,13 @@
 An AI-powered digital twin of Rwanda: a living simulation platform where policymakers
 test decisions before implementing them in the real world.
 
-**V1 scope:** a realistic, agent-based traffic simulation of Kigali built on real
-OpenStreetMap data — the permanent foundation every future module (economy, healthcare,
-energy, …) plugs into.
+**V1:** a realistic, agent-based traffic simulation of Kigali built on real
+OpenStreetMap data — the permanent foundation every future module plugs into.
+
+**V2 (Living City, in progress):** 20,000 synthetic citizens with homes (weighted by
+the real 2022 census), jobs at ~1,900 real Kigali places (schools, hospitals, markets,
+offices), and daily schedules. Traffic demand comes from people deciding when to leave —
+morning rush emerges instead of being scripted. No real person is represented.
 
 ## Architecture
 

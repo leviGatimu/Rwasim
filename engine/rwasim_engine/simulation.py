@@ -38,6 +38,7 @@ class Simulation:
         self.vehicles: list[Vehicle] = []
         self.lights: dict[int, TrafficLight] = {}
         self.metrics = MetricsCollector()
+        self.population = None  # attached via attach_population()
         self.scenario: Scenario = SCENARIOS["normal"]
         self.sim_time = 0.0
         self.running = False
@@ -194,6 +195,28 @@ class Simulation:
         v.pos_m = 0.0
         return True
 
+    # ---------------------------------------------------------- population
+    def attach_population(self, population) -> None:
+        self.population = population
+
+    def spawn_citizen_vehicle(
+        self, citizen_id: int, origin: int, dest: int, vtype: str, purpose: str
+    ) -> bool:
+        """Spawn a vehicle carrying a citizen. Returns False if no route or full."""
+        if len(self.vehicles) >= self.max_vehicles:
+            return False
+        route = self.network.astar(origin, dest, self.weather_factor)
+        if not route:
+            return False
+        v = Vehicle(
+            vtype=vtype, route=route, spawned_at=self.sim_time,
+            citizen_id=citizen_id, purpose=purpose,
+        )
+        v.free_flow_s = sum(self.network.edges[e].free_flow_time_s() for e in route)
+        self.network.edges[route[0]].occupancy += 1
+        self.vehicles.append(v)
+        return True
+
     # ------------------------------------------------------------ spawning
     def _spawn_one(self, dst_node: int | None = None) -> bool:
         for _ in range(6):
@@ -224,6 +247,9 @@ class Simulation:
         for light in self.lights.values():
             light.tick(dt, self.network)
 
+        if self.population is not None:
+            self.population.tick(self)
+
         if len(self.vehicles) < self.max_vehicles:
             self._spawn_accum += self.base_spawn_per_s * self.scenario.spawn_multiplier * dt
             while self._spawn_accum >= 1.0 and len(self.vehicles) < self.max_vehicles:
@@ -239,8 +265,12 @@ class Simulation:
             outcome = v.step(self, dt)
             if outcome == "done":
                 self.metrics.record_trip(self.sim_time - v.spawned_at, v.free_flow_s)
+                if v.citizen_id is not None and self.population is not None:
+                    self.population.on_vehicle_arrival(self, v.citizen_id)
             elif outcome == "stranded":
                 self.metrics.record_stranded()
+                if v.citizen_id is not None and self.population is not None:
+                    self.population.on_vehicle_arrival(self, v.citizen_id)
             else:
                 survivors.append(v)
         self.vehicles = survivors
@@ -291,6 +321,7 @@ class Simulation:
                 for n, light in self.lights.items()
             ],
             "metrics": self.metrics.snapshot(self),
+            "people": self.population.summary() if self.population is not None else None,
         }
 
     def reset(self) -> None:
@@ -307,3 +338,5 @@ class Simulation:
         self._surge_remaining = 0
         self._scenario_closures.clear()
         self.scenario = SCENARIOS["normal"]
+        if self.population is not None:
+            self.population.reset()

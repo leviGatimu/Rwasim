@@ -184,6 +184,43 @@ class RoadNetwork:
                 best = comp
         return best
 
+    # ------------------------------------------------------- spatial lookup
+    _grid: dict[tuple[int, int], list[int]] | None = None
+    _GRID_DEG = 0.003  # ~330 m cells
+
+    def nearest_node(self, lon: float, lat: float) -> int | None:
+        """Nearest node that has outgoing edges, via a lazy spatial grid."""
+        if self._grid is None:
+            grid: dict[tuple[int, int], list[int]] = {}
+            for n in self.out_edges:
+                x, y = self.node_coords[n]
+                grid.setdefault((int(x / self._GRID_DEG), int(y / self._GRID_DEG)), []).append(n)
+            self._grid = grid
+        cx, cy = int(lon / self._GRID_DEG), int(lat / self._GRID_DEG)
+        for ring in range(0, 8):
+            best, best_d = None, float("inf")
+            for dx in range(-ring, ring + 1):
+                for dy in range(-ring, ring + 1):
+                    if max(abs(dx), abs(dy)) != ring:
+                        continue
+                    for n in self._grid.get((cx + dx, cy + dy), []):
+                        d = haversine_m(self.node_coords[n], (lon, lat))
+                        if d < best_d:
+                            best, best_d = n, d
+            if best is not None:
+                return best
+        return None
+
+    def route_time_s(self, src: int, dst: int, weather_factor: float = 1.0) -> float | None:
+        """Congestion-aware travel time estimate along the best current route."""
+        path = self.astar(src, dst, weather_factor)
+        if path is None:
+            return None
+        return sum(
+            self.edges[e].length_m / max(self.edges[e].current_speed_ms(weather_factor), 0.5)
+            for e in path
+        )
+
     # -------------------------------------------------------------- routing
     def astar(self, src: int, dst: int, weather_factor: float = 1.0) -> list[int] | None:
         """Congestion-aware A*. Returns a list of edge ids, or None."""

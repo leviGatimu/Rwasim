@@ -11,7 +11,7 @@ import {
   TransitIcon,
 } from "./icons";
 
-export type DrawerKind = "pulse" | "layers" | "scenarios" | null;
+export type DrawerKind = "pulse" | "people" | "layers" | "scenarios" | null;
 
 interface RailItem {
   key: Exclude<DrawerKind, null>;
@@ -21,13 +21,13 @@ interface RailItem {
 
 const ITEMS: RailItem[] = [
   { key: "pulse", label: "Pulse", icon: PulseIcon },
+  { key: "people", label: "People", icon: PeopleIcon },
   { key: "layers", label: "Layers", icon: LayersIcon },
   { key: "scenarios", label: "Scenarios", icon: ScenarioIcon },
 ];
 
 // V2 modules — visible so the platform's shape is clear, quiet so they don't compete
 const UPCOMING: { label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
-  { label: "People", icon: PeopleIcon },
   { label: "Transit", icon: TransitIcon },
   { label: "Services", icon: ShieldIcon },
   { label: "Build", icon: BuildIcon },
